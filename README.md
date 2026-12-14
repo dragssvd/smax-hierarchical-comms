@@ -23,8 +23,6 @@ StarCraft-style micromanagement with up to 100 agents per side, simulated in [SM
 
 Each agent encodes its GRU state into a 64-d message. Messages are routed through this mask, then aggregated and decoded by a gated MLP, and added to the agent's features before the actor head. Training follows CTDE with a centralised critic. The comm parameters use their own, lower learning rate. During training this produces a curriculum-like effect: agents first rely on local observations, then lean on messages as they become reliable. For 25 agents the graph uses **48 links instead of 600** (8%).
 
-<p align="center"><img src="docs/assets/hierarchy_25.png" width="640" alt="Hierarchy and communication graph for 25 agents"></p>
-
 ## Highlights
 
 **Reward shaping makes the outnumbered 100 v 120 map learnable.** With the original reward, MAPPO's best win rate stayed between 3.5% and 24% after about 6M steps. Adding value normalisation, timeout bootstrapping, and 0.3 × each agent's own damage dealt (arm **D**) reached **97% after 0.25M steps** (95% on the second seed).
@@ -57,7 +55,7 @@ JAX · Flax · Optax · Distrax · JaxMARL / SMAX · Hydra · Weights & Biases �
 - a live hierarchy and comm-mask explorer for any agent count and team size (same rules as the training code)
 - reward-study learning curves (5 arms × 2 seeds) with hover readouts and a table view
 - self-play win-rate curves for every run
-- architecture diagrams and battle replays
+- battle replays
 
 ## About
 

@@ -171,14 +171,6 @@ footer{padding:36px 0 60px;color:var(--text-faint);font-size:14px}
   <div class="wrap">
     <h2>Architecture</h2>
     <p class="sub">Each agent encodes its GRU state into a 64-d message. Messages are routed through the hierarchical mask, aggregated, decoded with a gated MLP and added (scaled, with dropout) to the agent's features before the actor head. The critic stays centralised (CTDE). Comm parameters use their own lower learning rate, so agents first learn from local observations and lean on messages as they become reliable.</p>
-    <div class="gallery">
-      <figure><img src="assets/message_passing.png" alt="Message passing architecture diagram"><figcaption>Message encoder → routed by mask → gated decoder</figcaption></figure>
-      <figure><img src="assets/comm_flow_comparison.png" alt="Comparison of communication flows"><figcaption>All-to-all vs hierarchical communication</figcaption></figure>
-      <figure><img src="assets/training_loop.png" alt="MAPPO RNN training loop diagram"><figcaption>Recurrent MAPPO training loop in SMAX</figcaption></figure>
-      <figure><img src="assets/hierarchy_3.png" alt="Hierarchy for 3 agents"><figcaption>3 agents: one team</figcaption></figure>
-      <figure><img src="assets/hierarchy_8.png" alt="Hierarchy for 8 agents"><figcaption>8 agents: two teams</figcaption></figure>
-      <figure><img src="assets/hierarchy_25.png" alt="Hierarchy for 25 agents"><figcaption>25 agents: general + 6 teams</figcaption></figure>
-    </div>
   </div>
 </section>
 
