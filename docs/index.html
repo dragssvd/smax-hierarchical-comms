@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAGI · Hierarchical Messaging for Multi-Agent RL in SMAX</title>
+<meta name="description" content="Soldier → team leader → general: hierarchical communication for recurrent MAPPO on SMAX (JAX). Interactive results and battle replays.">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#111214; --surface-1:#191919; --surface-2:#202124; --line:#2c2d31;
+  --text-primary:#efefef; --text-secondary:#9c9c9c; --text-faint:#6c6c6c;
+  --accent:#338ced;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+  --blue-team:#338ced; --red-team:#eb6263;
+  --grid:#2a2a2a;
+  --r:10px;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);line-height:1.55;font-size:16px}
+a{color:var(--accent)}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+header.hero{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.kicker{color:var(--text-secondary);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:42px;line-height:1.1;margin:10px 0 16px;letter-spacing:-.02em}
+h1 span{color:var(--accent)}
+.lede{color:var(--text-secondary);font-size:18px;max-width:60ch}
+.hero img{width:100%;border-radius:var(--r);border:1px solid var(--line);display:block;background:#fafaf6}
+.caption{color:var(--text-faint);font-size:13px;margin-top:8px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tag{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--text-secondary)}
+section{padding:56px 0;border-bottom:1px solid var(--line)}
+h2{font-size:28px;margin:0 0 8px;letter-spacing:-.01em}
+h3{font-size:18px;margin:24px 0 8px}
+.sub{color:var(--text-secondary);margin:0 0 28px;max-width:75ch}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:36px}
+.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.tile .v{font-size:30px;font-weight:650;letter-spacing:-.02em}
+.tile .l{color:var(--text-secondary);font-size:13px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.controls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:14px;color:var(--text-secondary);font-size:14px}
+.controls label{display:flex;gap:8px;align-items:center}
+input[type=range]{accent-color:var(--accent);width:180px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:transparent;color:var(--text-secondary);border:0;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--surface-2);color:var(--text-primary)}
+select{background:var(--surface-2);color:var(--text-primary);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:12px;font-size:14px;color:var(--text-secondary)}
+.stats b{color:var(--text-primary);font-size:18px;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--text-secondary);margin:6px 0 4px}
+.legend button{display:flex;gap:6px;align-items:center;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 0}
+.legend button[aria-pressed=false]{opacity:.35}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+.sw.dash{background:none!important;border-top:2px dashed currentColor;height:0}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto}
+.tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:2}
+.tip .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.tip .row span:first-child{display:flex;gap:6px;align-items:center;color:var(--text-secondary)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--text-secondary);font-weight:500}
+td.num{font-variant-numeric:tabular-nums;text-align:right}
+th.num{text-align:right}
+details summary{cursor:pointer;color:var(--text-secondary);font-size:14px;margin-top:14px}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.gallery figure{margin:0;background:var(--surface-1);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.gallery img{width:100%;display:block;background:#fafaf6}
+.gallery figcaption{padding:10px 12px;font-size:13px;color:var(--text-secondary)}
+.wide img{width:100%;border-radius:var(--r);border:1px solid var(--line);display:block;background:#fff}
+.roles{display:flex;gap:18px;font-size:13px;color:var(--text-secondary);margin-top:8px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:-1px}
+footer{padding:36px 0 60px;color:var(--text-faint);font-size:14px}
+@media (max-width:860px){.hero-grid,.two{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.gallery{grid-template-columns:1fr 1fr}h1{font-size:32px}}
+@media (max-width:520px){.gallery{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="kicker">Multi-agent reinforcement learning · JAX · SMAX</div>
+      <h1>Teaching 100 agents to talk <span>up and down a chain of command</span></h1>
+      <p class="lede">Agents in a StarCraft-style battle are organised like an army: soldiers, team leaders and one general. Messages only travel vertically, and the whole thing trains end-to-end inside recurrent MAPPO on a single GPU.</p>
+      <div class="tags">
+        <span class="tag">MAPPO + GRU</span><span class="tag">Learned message passing</span><span class="tag">CTDE</span><span class="tag">JAX / Flax</span><span class="tag">JaxMARL · SMAX</span><span class="tag">Self-play</span>
+      </div>
+    </div>
+    <div>
+      <img src="assets/hero.gif" alt="Animated top-down SMAX battle: 100 blue agents defeat 120 red heuristic enemies">
+      <div class="caption">100 learned agents (blue) vs 120 heuristic enemies (red). Replay from the best reward-shaping checkpoint.</div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="tiles">
+      <div class="tile"><div class="v">100 v 120</div><div class="l">outnumbered map, <code>100m_vs_120m</code></div></div>
+      <div class="tile"><div class="v">97%</div><div class="l">win rate (20-update window), best reward arm</div></div>
+      <div class="tile"><div class="v">0.25M</div><div class="l">env steps to get there; the original reward stayed under 25% after 6M</div></div>
+      <div class="tile"><div class="v">93k</div><div class="l">agent-steps / s on one RTX 5080</div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="hierarchy">
+  <div class="wrap">
+    <h2>The hierarchy, live</h2>
+    <p class="sub">Roles and the communication mask are computed from the number of agents and the team size, using the same rules as the training code. Up to 5 agents form one team. From 6 to 15 there are several teams with no general. Above 15, agent 0 becomes the general. Drag the sliders to see how sparse the graph stays compared with all-to-all messaging.</p>
+    <div class="card">
+      <div class="controls">
+        <label>Agents <input id="nAg" type="range" min="2" max="100" value="25"><b id="nAgV" class="mono">25</b></label>
+        <label>Team size <input id="tSz" type="range" min="2" max="8" value="4"><b id="tSzV" class="mono">4</b></label>
+        <span class="seg" role="group" aria-label="view"><button data-v="tree" aria-pressed="true">Tree</button><button data-v="mask" aria-pressed="false">Comm mask</button></span>
+      </div>
+      <div class="chart" id="hierWrap"></div>
+      <div class="roles"><span><i class="dot" style="background:var(--s2)"></i>general</span><span><i class="dot" style="background:var(--s1)"></i>team leader</span><span><i class="dot" style="background:var(--text-secondary)"></i>soldier</span></div>
+      <div class="stats" id="hierStats"></div>
+    </div>
+  </div>
+</section>
+
+<section id="reward">
+  <div class="wrap">
+    <h2>Reward shaping decides whether 100 v 120 is learnable</h2>
+    <p class="sub">With the original SMAX reward, MAPPO barely learns to win the outnumbered battle. Five reward "arms" were each run with two seeds. The biggest gain came from giving each agent 0.3 of the damage it dealt itself (C, D), on top of value normalisation and bootstrapping on timeouts (A). Lines show the win rate (10-update moving average); dashed lines are seed 1.</p>
+    <div class="card">
+      <div class="controls">
+        <span class="seg" id="seedSeg" role="group" aria-label="seeds"><button data-s="both" aria-pressed="true">Both seeds</button><button data-s="0" aria-pressed="false">Seed 0</button><button data-s="1" aria-pressed="false">Seed 1</button></span>
+      </div>
+      <div class="legend" id="rewLegend"></div>
+      <div class="chart" id="rewChart"></div>
+      <details><summary>Arm definitions and best win rates (table)</summary>
+        <table style="margin-top:10px">
+          <thead><tr><th>Arm</th><th>Change vs previous</th><th class="num">Best win rate s0</th><th class="num">Best win rate s1</th></tr></thead>
+          <tbody id="armTable"></tbody>
+        </table>
+      </details>
+    </div>
+    <h3>What the winning policy actually does</h3>
+    <p class="sub">The policy was measured over 31 won episodes. The armies close distance first. Targeting then fans out to about 25 distinct enemies at contact while roughly 3 attackers stay on each target, and the formation re-tightens as enemies fall.</p>
+    <div class="wide"><img src="assets/tactics.png" alt="Six small plots over the fraction of an episode: focus fire, distinct enemies targeted, ally spread, distance between army centroids, allies alive, enemies alive"></div>
+  </div>
+</section>
+
+<section id="selfplay">
+  <div class="wrap">
+    <h2>Self-play: does talking help when both sides learn?</h2>
+    <p class="sub">In 100 v 100 self-play, one side gets the hierarchical messaging and the other does not. The chart shows each team's win rate over training (25-update moving average). Results so far are mixed: the side with messaging finishes ahead in 2 of 4 runs, and self-play without messaging also swings a lot on its own. This part is still in progress.</p>
+    <div class="card">
+      <div class="controls">
+        <label>Run <select id="spSel"></select></label>
+      </div>
+      <div class="legend"><span style="display:flex;gap:6px;align-items:center"><i class="sw" style="background:var(--blue-team)"></i>Blue (team 0)</span><span style="display:flex;gap:6px;align-items:center"><i class="sw" style="background:var(--red-team)"></i>Red (team 1)</span></div>
+      <div class="chart" id="spChart"></div>
+      <p class="caption" id="spNote"></p>
+    </div>
+    <div class="two" style="margin-top:20px">
+      <figure class="card" style="margin:0"><img src="assets/comms_evolution_18M.gif" style="width:100%;border-radius:8px;background:#fafaf6" alt="Animated sequence of self-play battles over training with blue using communication"><figcaption class="caption">How the blue team with messaging fights over 18M steps of training.</figcaption></figure>
+      <figure class="card" style="margin:0"><img src="assets/comms_snapshots.png" style="width:100%;border-radius:8px;background:#fafaf6" alt="Three rows of battle snapshots at 9M, 18M and 14M training steps"><figcaption class="caption">Battle snapshots from three runs with messaging, at 9M, 18M and 14M training steps.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="wrap">
+    <h2>Architecture</h2>
+    <p class="sub">Each agent encodes its GRU state into a 64-d message. Messages are routed through the hierarchical mask, aggregated, decoded with a gated MLP and added (scaled, with dropout) to the agent's features before the actor head. The critic stays centralised (CTDE). Comm parameters use their own lower learning rate, so agents first learn from local observations and lean on messages as they become reliable.</p>
+    <div class="gallery">
+      <figure><img src="assets/message_passing.png" alt="Message passing architecture diagram"><figcaption>Message encoder → routed by mask → gated decoder</figcaption></figure>
+      <figure><img src="assets/comm_flow_comparison.png" alt="Comparison of communication flows"><figcaption>All-to-all vs hierarchical communication</figcaption></figure>
+      <figure><img src="assets/training_loop.png" alt="MAPPO RNN training loop diagram"><figcaption>Recurrent MAPPO training loop in SMAX</figcaption></figure>
+      <figure><img src="assets/hierarchy_3.png" alt="Hierarchy for 3 agents"><figcaption>3 agents: one team</figcaption></figure>
+      <figure><img src="assets/hierarchy_8.png" alt="Hierarchy for 8 agents"><figcaption>8 agents: two teams</figcaption></figure>
+      <figure><img src="assets/hierarchy_25.png" alt="Hierarchy for 25 agents"><figcaption>25 agents: general + 6 teams</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="replays">
+  <div class="wrap">
+    <h2>Replays</h2>
+    <div class="gallery">
+      <figure><img src="assets/won_ep1.gif" alt="Won episode replay"><figcaption>100 v 120: won episode</figcaption></figure>
+      <figure><img src="assets/won_ep2.gif" alt="Won episode replay"><figcaption>100 v 120: won episode</figcaption></figure>
+      <figure><img src="assets/comms_blue_18M_battle.gif" alt="Self-play battle with blue messaging"><figcaption>Self-play: blue with messaging, 18M steps</figcaption></figure>
+    </div>
+    <div class="wide" style="margin-top:16px"><img src="assets/filmstrip.png" alt="Filmstrip of one won 100 v 120 episode"></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Built on <a href="https://github.com/FLAIROx/JaxMARL">JaxMARL</a> (SMAX environment, MAPPO baseline). Thesis research on hierarchical communication in MARL. Source code is private; this page shows the results.
+  </div>
+</footer>
+
+<script src="data/curves.js"></script>
+<script>
+const C = window.CURVES;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+
+/* ---------------- hierarchy (mirrors HierarchyManager.compute_hierarchy / build_comm_mask) ---------------- */
+function hierarchy(n, ts) {
+  let general = null, leaders = [], assign = {}, role = new Array(n).fill(0);
+  if (n <= 5) { leaders = [0]; for (let i = 0; i < n; i++) assign[i] = 0; role[0] = 1; }
+  else if (n <= 15) {
+    const nt = Math.ceil(n / ts);
+    for (let i = 0; i < nt; i++) if (i * ts < n) leaders.push(i * ts);
+    for (let i = 0; i < n; i++) assign[i] = leaders[Math.min(Math.floor(i / ts), nt - 1)];
+    leaders.forEach(l => role[l] = 1);
+  } else {
+    general = 0; role[0] = 2; assign[0] = null;
+    const nt = Math.ceil((n - 1) / ts);
+    for (let t = 0; t < nt; t++) { const L = 1 + t * ts; if (L < n) { leaders.push(L); for (let o = 0; o < ts; o++) if (L + o < n) assign[L + o] = L; } }
+    leaders.forEach(l => role[l] = 1);
+  }
+  const M = [...Array(n)].map(() => new Array(n).fill(0));
+  for (let i = 0; i < n; i++) {
+    if (i === general) leaders.forEach(l => M[i][l] = 1);
+    else if (leaders.includes(i)) { for (let j = 0; j < n; j++) if (assign[j] === i && j !== i) M[i][j] = 1; if (general !== null) M[i][general] = 1; }
+    else if (assign[i] != null) M[i][assign[i]] = 1;
+  }
+  return { general, leaders, assign, role, M };
+}
+let hierView = 'tree';
+function drawHier() {
+  const n = +nAg.value, ts = +tSz.value; nAgV.textContent = n; tSzV.textContent = ts;
+  const H = hierarchy(n, ts), wrap = document.getElementById('hierWrap'); wrap.innerHTML = '';
+  const roleCol = r => r === 2 ? css('--s2') : r === 1 ? css('--s1') : css('--text-secondary');
+  const edges = H.M.flat().reduce((a, b) => a + b, 0), full = n * (n - 1);
+  if (hierView === 'tree') {
+    const W = 1060, Hh = 300, svg = el('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', 'aria-label': `Hierarchy tree for ${n} agents` }, wrap);
+    const pos = {}; const rowY = [40, 150, 260]; const pad = 20;
+    const soldiersOf = l => Object.keys(H.assign).map(Number).filter(j => H.assign[j] === l && j !== l && H.role[j] === 0);
+    const groups = H.leaders.map(l => ({ l, s: soldiersOf(l) }));
+    const totalSlots = groups.reduce((a, g) => a + Math.max(1, g.s.length), 0) + (groups.length - 1) * 0.8;
+    const step = (W - 2 * pad) / Math.max(1, totalSlots); let x = pad;
+    groups.forEach(g => { const w = Math.max(1, g.s.length) * step; g.s.forEach((s, k) => pos[s] = [x + (k + .5) * step, rowY[2]]); pos[g.l] = [x + w / 2, rowY[1]]; x += w + 0.8 * step; });
+    if (H.general !== null) pos[H.general] = [W / 2, rowY[0]];
+    const eg = el('g', { stroke: css('--line'), 'stroke-width': 1.2, fill: 'none' }, svg);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (H.M[i][j] && i < j || (H.M[i][j] && !H.M[j][i])) {
+      const [x1, y1] = pos[i], [x2, y2] = pos[j]; el('path', { d: `M${x1},${y1} C${x1},${(y1 + y2) / 2} ${x2},${(y1 + y2) / 2} ${x2},${y2}`, stroke: H.role[i] === 2 || H.role[j] === 2 ? css('--s2') : css('--s1'), 'stroke-opacity': .45 }, eg);
+    }
+    const rS = Math.max(2.5, Math.min(9, step * 0.38));
+    for (let i = 0; i < n; i++) { const [cx, cy] = pos[i]; const r = H.role[i] === 0 ? rS : H.role[i] === 1 ? Math.max(rS + 2, 6) : 11;
+      const c = el('circle', { cx, cy, r, fill: roleCol(H.role[i]), stroke: css('--surface-1'), 'stroke-width': 2 }, svg);
+      el('title', {}, c).textContent = `A${i} · ${['soldier', 'team leader', 'general'][H.role[i]]} · receives from: ${H.M[i].map((v, j) => v ? 'A' + j : null).filter(Boolean).join(', ') || 'nobody'}`;
+      if (H.role[i] > 0 || n <= 30) { const t = el('text', { x: cx, y: cy + (H.role[i] === 0 ? r + 13 : -r - 6), 'text-anchor': 'middle', 'font-size': 10, fill: css('--text-secondary') }, svg); t.textContent = 'A' + i; }
+    }
+    if (H.general === null) { const t = el('text', { x: W / 2, y: rowY[0], 'text-anchor': 'middle', 'font-size': 12, fill: css('--text-faint') }, svg); t.textContent = n <= 5 ? 'no general (≤5 agents: single team)' : 'no general (6–15 agents: independent teams)'; }
+  } else {
+    const S = Math.min(520, Math.max(220, n * 6)), cell = S / n, svg = el('svg', { viewBox: `-30 -24 ${S + 60} ${S + 40}`, style: `max-width:${S + 90}px`, role: 'img', 'aria-label': 'Communication mask matrix' }, wrap);
+    el('rect', { x: 0, y: 0, width: S, height: S, fill: css('--surface-2') }, svg);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (H.M[i][j]) { const r = el('rect', { x: j * cell, y: i * cell, width: Math.max(1, cell - (cell > 4 ? 1 : 0)), height: Math.max(1, cell - (cell > 4 ? 1 : 0)), fill: roleCol(H.role[i]) }, svg); el('title', {}, r).textContent = `A${i} receives from A${j}`; }
+    const t1 = el('text', { x: S / 2, y: -8, 'text-anchor': 'middle', 'font-size': 11, fill: css('--text-secondary') }, svg); t1.textContent = 'sender j →';
+    const t2 = el('text', { x: -10, y: S / 2, 'text-anchor': 'middle', 'font-size': 11, fill: css('--text-secondary'), transform: `rotate(-90 -10 ${S / 2})` }, svg); t2.textContent = 'receiver i →';
+  }
+  const nl = H.leaders.length, ng = H.general !== null ? 1 : 0;
+  hierStats.innerHTML = `<div><b>${ng}</b>general</div><div><b>${nl}</b>team leaders</div><div><b>${n - nl - ng}</b>soldiers</div><div><b>${edges}</b>message links</div><div><b>${full ? (100 * edges / full).toFixed(1) : 0}%</b>of all-to-all (${full})</div>`;
+}
+nAg.oninput = tSz.oninput = drawHier;
+document.querySelectorAll('#hierarchy .seg button').forEach(b => b.onclick = () => { hierView = b.dataset.v; document.querySelectorAll('#hierarchy .seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawHier(); });
+drawHier();
+
+/* ---------------- line chart with crosshair tooltip ---------------- */
+function lineChart(host, series, { yMax = 1, yFmt = v => (v * 100).toFixed(0) + '%', xLabel = 'env steps (M)' } = {}) {
+  host.innerHTML = '';
+  const W = 1060, H = 360, m = { l: 48, r: 90, t: 14, b: 40 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const vis = series.filter(s => !s.hidden);
+  const xMax = Math.max(1, ...series.flatMap(s => s.pts.map(p => p.x))) ;
+  const X = x => m.l + x / xMax * iw, Y = y => m.t + ih - y / yMax * ih;
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }, host);
+  const g = el('g', {}, svg);
+  for (let k = 0; k <= 4; k++) { const v = yMax * k / 4; el('line', { x1: m.l, x2: m.l + iw, y1: Y(v), y2: Y(v), stroke: css('--grid'), 'stroke-width': 1 }, g); const t = el('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: css('--text-secondary') }, g); t.textContent = yFmt(v); }
+  const xt = xMax / 1e6 > 10 ? 3 : 1; for (let v = 0; v <= xMax / 1e6 + 1e-9; v += xt) { const t = el('text', { x: X(v * 1e6), y: m.t + ih + 20, 'text-anchor': 'middle', 'font-size': 12, fill: css('--text-secondary') }, g); t.textContent = v; }
+  const xl = el('text', { x: m.l + iw / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 12, fill: css('--text-secondary') }, g); xl.textContent = xLabel;
+  vis.forEach(s => {
+    let d = '', pen = false; s.pts.forEach(p => { if (p.y == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(p.x).toFixed(1) + ',' + Y(p.y).toFixed(1); pen = true; });
+    el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-dasharray': s.dash ? '6 4' : null, 'stroke-linejoin': 'round' }, svg);
+    if (s.endLabel) { const last = [...s.pts].reverse().find(p => p.y != null); if (last) { const t = el('text', { x: X(last.x) + 8, y: Y(last.y) + 4, 'font-size': 12, fill: css('--text-primary') }, svg); t.textContent = s.endLabel; } }
+  });
+  const cross = el('line', { y1: m.t, y2: m.t + ih, stroke: css('--text-faint'), 'stroke-width': 1, opacity: 0 }, svg);
+  const dots = vis.map(s => el('circle', { r: 4, fill: s.color, stroke: css('--surface-1'), 'stroke-width': 2, opacity: 0 }, svg));
+  const tip = document.createElement('div'); tip.className = 'tip'; host.appendChild(tip);
+  const hit = el('rect', { x: m.l, y: m.t, width: iw, height: ih, fill: 'transparent' }, svg);
+  const near = (pts, x) => pts.reduce((b, p) => Math.abs(p.x - x) < Math.abs(b.x - x) ? p : b, pts[0]);
+  hit.addEventListener('pointermove', e => {
+    const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W, x = (sx - m.l) / iw * xMax;
+    cross.setAttribute('x1', sx); cross.setAttribute('x2', sx); cross.setAttribute('opacity', 1);
+    let rows = '';
+    vis.forEach((s, i) => { const p = near(s.pts, x); if (p && p.y != null && Math.abs(p.x - x) < xMax * 0.03) { dots[i].setAttribute('cx', X(p.x)); dots[i].setAttribute('cy', Y(p.y)); dots[i].setAttribute('opacity', 1); rows += `<div class="row"><span><i class="sw ${s.dash ? 'dash' : ''}" style="background:${s.color};color:${s.color}"></i>${s.name}</span><b>${yFmt(p.y)}</b></div>`; } else dots[i].setAttribute('opacity', 0); });
+    tip.innerHTML = `<div style="color:var(--text-secondary);margin-bottom:4px">${(x / 1e6).toFixed(2)}M steps</div>` + rows;
+    const px = (e.clientX - host.getBoundingClientRect().left); tip.style.left = Math.min(px + 14, host.clientWidth - 170) + 'px'; tip.style.top = '10px'; tip.style.opacity = rows ? 1 : 0;
+  });
+  hit.addEventListener('pointerleave', () => { tip.style.opacity = 0; cross.setAttribute('opacity', 0); dots.forEach(d => d.setAttribute('opacity', 0)); });
+}
+
+/* ---------------- reward study ---------------- */
+const ARMS = [
+  { k: 'base', name: 'base', col: '--s1', desc: 'Original SMAX reward' },
+  { k: 'A', name: 'A', col: '--s2', desc: 'Value normalisation, bootstrap V(s) on timeouts, 200-step cap' },
+  { k: 'B', name: 'B', col: '--s3', desc: 'A + symmetric team reward: own HP-loss penalty, −1 on loss/draw/timeout, no wall-kill credit' },
+  { k: 'C', name: 'C', col: '--s4', desc: 'B + 0.3 × each agent’s own damage dealt' },
+  { k: 'D', name: 'D', col: '--s5', desc: 'A + 0.3 × each agent’s own damage dealt (none of B’s changes)' },
+];
+const armOn = Object.fromEntries(ARMS.map(a => [a.k, true])); let seedMode = 'both';
+function drawReward() {
+  const ser = [];
+  ARMS.forEach(a => [0, 1].forEach(s => { if (seedMode !== 'both' && +seedMode !== s) return; ser.push({ name: `${a.name} · seed ${s}`, color: css(a.col), dash: s === 1, hidden: !armOn[a.k], pts: C.reward[`${a.k}_s${s}`] }); }));
+  lineChart(document.getElementById('rewChart'), ser, {});
+}
+rewLegend.innerHTML = ARMS.map(a => `<button data-k="${a.k}" aria-pressed="true"><i class="sw" style="background:var(${a.col})"></i>${a.name}</button>`).join('') + '<span style="display:flex;gap:6px;align-items:center;margin-left:8px"><i class="sw dash" style="color:var(--text-secondary)"></i>seed 1</span>';
+rewLegend.querySelectorAll('button').forEach(b => b.onclick = () => { armOn[b.dataset.k] = !armOn[b.dataset.k]; b.setAttribute('aria-pressed', armOn[b.dataset.k]); drawReward(); });
+seedSeg.querySelectorAll('button').forEach(b => b.onclick = () => { seedMode = b.dataset.s; seedSeg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawReward(); });
+armTable.innerHTML = ARMS.map(a => { const f = s => { const b = C.best[`${a.k}_s${s}`]; return b && b.win_rate_window != null ? `${(b.win_rate_window * 100).toFixed(1)}% <span style="color:var(--text-faint)">@ ${(b.env_step / 1e6).toFixed(2)}M</span>` : '–'; }; return `<tr><td><i class="sw" style="background:var(${a.col})"></i> ${a.name}</td><td>${a.desc}</td><td class="num">${f(0)}</td><td class="num">${f(1)}</td></tr>`; }).join('');
+drawReward();
+
+/* ---------------- self-play ---------------- */
+const SP = {
+  '100v100_E_comm_blue_18M': ['Blue talks · 18M steps', 'Red leads early, then blue (with messaging) takes over after about 9M steps and finishes at about 52% wins, while red is under 1%.'],
+  '100v100_E_comm_red_18M': ['Red talks · 14M steps', 'Here messaging does not pay off: blue (without messaging) leads for most of training.'],
+  '100v100_E_comm_red': ['Red talks · 9M steps', 'Red (with messaging) pulls ahead after about 5.5M steps and finishes near 90% wins.'],
+  '100v100_E_comm_blue': ['Blue talks · 9M steps', 'Neither side dominates. Red (without messaging) ends ahead at 9M; compare with the 18M blue run.'],
+  '100v100_E_pool_s0': ['No messaging · opponent pool', 'Neither side talks; both train against a pool of past opponents.'],
+  '100v100_D_s0': ['No messaging · plain self-play', 'Neither side talks. The balance still swings widely (red reaches about 85% near 5M steps), so a single run says little on its own.'],
+};
+spSel.innerHTML = Object.entries(SP).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+function drawSP() {
+  const k = spSel.value, pts = C.selfplay[k];
+  lineChart(document.getElementById('spChart'), [
+    { name: 'Blue', color: css('--blue-team'), pts: pts.map(p => ({ x: p.x, y: p.t0 })), endLabel: 'Blue' },
+    { name: 'Red', color: css('--red-team'), pts: pts.map(p => ({ x: p.x, y: p.t1 })), endLabel: 'Red' },
+  ]);
+  spNote.textContent = SP[k][1] + ' The remaining share of games ends in draws or timeouts.';
+}
+spSel.onchange = drawSP; drawSP();
+</script>
+</body>
+</html>
